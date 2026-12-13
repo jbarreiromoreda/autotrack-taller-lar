@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 
+function normalizeSearch(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
 export default function SmartCombobox({
   label,
   value,
@@ -11,6 +19,7 @@ export default function SmartCombobox({
   mono = false,
   uppercase = false,
   helperText = '',
+  maxVisible = 40,
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
@@ -37,28 +46,41 @@ export default function SmartCombobox({
     );
   }, [options]);
 
-  const filteredOptions = useMemo(() => {
-    const q = String(value || '').trim().toLowerCase();
-    if (!q) return normalizedOptions.slice(0, 14);
+  const { visibleOptions, totalMatches } = useMemo(() => {
+    const q = normalizeSearch(value);
+    if (!q) {
+      return {
+        visibleOptions: normalizedOptions.slice(0, maxVisible),
+        totalMatches: normalizedOptions.length,
+      };
+    }
 
     const exactMatch = normalizedOptions.some(
-      (o) => o.value.toLowerCase() === q
+      (o) => normalizeSearch(o.value) === q
     );
-    if (exactMatch) return normalizedOptions.slice(0, 14);
+    if (exactMatch) {
+      return {
+        visibleOptions: normalizedOptions.slice(0, maxVisible),
+        totalMatches: normalizedOptions.length,
+      };
+    }
 
-    return normalizedOptions
-      .filter(
-        (o) =>
-          o.value.toLowerCase().includes(q) ||
-          o.subtitle.toLowerCase().includes(q)
-      )
-      .slice(0, 14);
-  }, [normalizedOptions, value]);
+    const matched = normalizedOptions.filter(
+      (o) =>
+        normalizeSearch(o.value).includes(q) ||
+        normalizeSearch(o.subtitle).includes(q)
+    );
+
+    return {
+      visibleOptions: matched.slice(0, maxVisible),
+      totalMatches: matched.length,
+    };
+  }, [normalizedOptions, value, maxVisible]);
 
   const isCustomValue =
     Boolean(String(value || '').trim()) &&
     !normalizedOptions.some(
-      (o) => o.value.toLowerCase() === String(value || '').trim().toLowerCase()
+      (o) => normalizeSearch(o.value) === normalizeSearch(value)
     );
 
   const handleSelect = (val) => {
@@ -128,8 +150,8 @@ export default function SmartCombobox({
         <p className="mt-1 text-[11px] text-slate-400">{helperText}</p>
       )}
 
-      {open && (filteredOptions.length > 0 || isCustomValue) && (
-        <div className="absolute z-50 left-0 right-0 mt-1.5 max-h-64 overflow-y-auto rounded-xl bg-slate-900 border border-slate-700 shadow-2xl shadow-black/60 divide-y divide-slate-800/70">
+      {open && (visibleOptions.length > 0 || isCustomValue) && (
+        <div className="absolute z-50 left-0 right-0 mt-1.5 max-h-72 overflow-y-auto rounded-xl bg-slate-900 border border-slate-700 shadow-2xl shadow-black/60 divide-y divide-slate-800/70">
           {isCustomValue && (
             <button
               type="button"
@@ -146,7 +168,7 @@ export default function SmartCombobox({
             </button>
           )}
 
-          {filteredOptions.map((opt) => (
+          {visibleOptions.map((opt) => (
             <button
               key={`${opt.value}-${opt.subtitle}`}
               type="button"
@@ -175,6 +197,12 @@ export default function SmartCombobox({
               )}
             </button>
           ))}
+
+          {totalMatches > visibleOptions.length && (
+            <div className="px-4 py-2 text-[11px] text-slate-400 bg-slate-950/80 text-center">
+              Mostrando {visibleOptions.length} de {totalMatches} — escribe para filtrar o introduce tu propio texto
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -43,10 +43,13 @@ export default function NewVehicleModal({
   };
 
   const modelOptions = useMemo(() => getModelOptions(form.marca), [form.marca]);
-  const versionOptions = useMemo(() => getVersionOptions(form.marca), [form.marca]);
+  const versionOptions = useMemo(
+    () => getVersionOptions(form.marca, form.modelo),
+    [form.marca, form.modelo]
+  );
   const engineCodeOptions = useMemo(
-    () => getEngineCodeOptions(form.marca, form.version),
-    [form.marca, form.version]
+    () => getEngineCodeOptions(form.marca, form.modelo, form.version),
+    [form.marca, form.modelo, form.version]
   );
 
   const handleSubmit = async (e) => {
@@ -94,8 +97,8 @@ export default function NewVehicleModal({
         <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
           <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
           <span>
-            Selecciona una marca para filtrar modelos, motorizaciones y códigos de motor
-            habituales. Puedes escribir cualquier valor personalizado a mano en cualquier campo.
+            Elige Marca y Modelo para filtrar en cascada motorizaciones y códigos de motor
+            reales (1990–2026). También puedes escribir cualquier valor personalizado a mano.
           </span>
         </div>
 
@@ -140,6 +143,11 @@ export default function NewVehicleModal({
               onChange={(val) => handleChange('version', val)}
               options={versionOptions}
               placeholder="Ej. 1.9 TDI, 1.6 HDi, 1.5 dCi..."
+              helperText={
+                form.modelo
+                  ? `Motorizaciones priorizadas para ${form.marca ? `${form.marca} ` : ''}${form.modelo}`
+                  : ''
+              }
             />
 
             <div>

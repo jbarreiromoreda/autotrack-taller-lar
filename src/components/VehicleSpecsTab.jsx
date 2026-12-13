@@ -98,10 +98,13 @@ export default function VehicleSpecsTab({ vehicle, onUpdate }) {
   const [generalNotes, setGeneralNotes] = useState(vehicle.notas_generales || '');
 
   const modelOptions = useMemo(() => getModelOptions(specsForm.marca), [specsForm.marca]);
-  const versionOptions = useMemo(() => getVersionOptions(specsForm.marca), [specsForm.marca]);
+  const versionOptions = useMemo(
+    () => getVersionOptions(specsForm.marca, specsForm.modelo),
+    [specsForm.marca, specsForm.modelo]
+  );
   const engineCodeOptions = useMemo(
-    () => getEngineCodeOptions(specsForm.marca, specsForm.version),
-    [specsForm.marca, specsForm.version]
+    () => getEngineCodeOptions(specsForm.marca, specsForm.modelo, specsForm.version),
+    [specsForm.marca, specsForm.modelo, specsForm.version]
   );
 
   useEffect(() => {
